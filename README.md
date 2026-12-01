@@ -86,6 +86,7 @@ One file per session: the commands actually run and the output actually returned
 | `day11.md` | CP Domain 3 part 1 — compute families, Lambda limits, S3 classes, EBS types, RDS vs Aurora vs DynamoDB |
 | `day12.md` | CP Domain 3 part 2 — VPC, Route 53 policies, CloudFront/OAC, SQS vs SNS, management services |
 | `day13.md` | VPC deep — route tables decide public/private, main route table inheritance, NAT vs endpoints, Route 53, Session Manager, 3-tier design |
+| `day14.md` | Linux troubleshooting — load vs cores (`r` vs `b`), OOM + exit 137, **`df -h` vs `df -i`**, gp2 vs gp3 I/O, `curl -v` four failure stages, `strace`; **3 blind scenarios diagnosed** (CPU spin, leaked disk space, OOM) |
 
 ---
 
