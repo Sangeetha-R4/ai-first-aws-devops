@@ -38,10 +38,6 @@ fi
 LOGFILE="${POSITIONAL[0]}"
 
 # ---------- 2. validate the file ----------
-# TODO: check that $LOGFILE exists and is a readable regular file.
-#       hint: [ -f "$LOGFILE" ] and [ -r "$LOGFILE" ]
-#       if not: print an error to stderr and exit 2
-#
 if [ ! -f "$LOGFILE" ] || [ ! -r "$LOGFILE" ]; then
 echo "$LOGFILE does not exist and not readable" >&2
 exit 2 
@@ -49,9 +45,8 @@ fi
 
 
 # ---------- 3. count lines ----------
-# TODO: count the TOTAL number of lines.
-#       hint: wc -l < "$LOGFILE"
-#
+# Redirect to stdin so wc prints the bare count - `wc -l "$LOGFILE"` would
+# include the filename.
 TOTAL=$(wc -l < "$LOGFILE")
 ERRORS=$(grep -c "ERROR" "$LOGFILE")
 WARNS=$(grep -c "WARN" "$LOGFILE")
@@ -73,10 +68,8 @@ fi
 
 
 # ---------- 5. exit with the right code ----------
-# TODO: if ERROR count is greater than 0 -> exit 1
-#       otherwise -> exit 0
-#
-# YOUR CODE HERE
+# ERROR lines present is a signal, not just a count: exit 1 so a pipeline can
+# gate on the output without parsing it.
 if [ "$ERRORS" -gt 0 ]; then
     exit 1
 fi

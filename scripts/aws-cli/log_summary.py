@@ -40,36 +40,17 @@ def main():
     logfile = args.logfile
 
     # ---------- 2. validate the file ----------
-    # TODO: check the file exists AND is readable.
-    #       Python: os.path.isfile(logfile) and os.access(logfile, os.R_OK)
-    #       If not: print an error to stderr, then sys.exit(2)
-    #
-    # YOUR CODE HERE
-    if not os.path.isfile(logfile) or not os.access(logfile, os.R_OK) :
-       print(f"Error: {logfile} is missing or not readable", file=sys.stderr)
-       sys.exit(2)
-
+    if not os.path.isfile(logfile) or not os.access(logfile, os.R_OK):
+        print(f"Error: {logfile} is missing or not readable", file=sys.stderr)
+        sys.exit(2)
 
     # ---------- 3. read the file ----------
-    # TODO: read all lines into a list called `lines`.
-    #       Python: with open(logfile) as f:  lines = f.read().splitlines()
-    #
-    # YOUR CODE HERE
     with open(logfile) as f:
         lines = f.read().splitlines()
 
-
-
     # ---------- 4. count ----------
-    # TODO: total = number of lines
-    #       errors = number of lines containing "ERROR"
-    #       warns  = number of lines containing "WARN"
-    #       infos  = number of lines containing "INFO"
-    #
-    #   hint: sum(1 for l in lines if "ERROR" in l)
-    #   OR use Counter, like the test you just ran.
-    #
-    # YOUR CODE HERE
+    # Independent scans, matching the bash version's separate greps - so a line
+    # matching two severities is counted in both.
     total = len(lines)
     errors = sum(1 for l in lines if "ERROR" in l)
     warns = sum(1 for l in lines if "WARN" in l)
@@ -96,14 +77,9 @@ def main():
 
 
     # ---------- 6. exit with the right code ----------
-    # TODO: if errors > 0 -> sys.exit(1)
-    #       otherwise     -> sys.exit(0)
-    #
-    # YOUR CODE HERE
-    if errors > 0:
-       sys.exit(1)
-    else:
-       sys.exit(0)
+    # ERROR lines present is a signal, not just a number: exit 1 so a pipeline
+    # can gate on the output without parsing it.
+    sys.exit(1 if errors > 0 else 0)
 
 
 if __name__ == "__main__":
