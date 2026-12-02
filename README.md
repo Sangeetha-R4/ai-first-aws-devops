@@ -87,6 +87,7 @@ One file per session: the commands actually run and the output actually returned
 | `day12.md` | CP Domain 3 part 2 — VPC, Route 53 policies, CloudFront/OAC, SQS vs SNS, management services |
 | `day13.md` | VPC deep — route tables decide public/private, main route table inheritance, NAT vs endpoints, Route 53, Session Manager, 3-tier design |
 | `day14.md` | Linux troubleshooting — load vs cores (`r` vs `b`), OOM + exit 137, **`df -h` vs `df -i`**, gp2 vs gp3 I/O, `curl -v` four failure stages, `strace`; **3 blind scenarios diagnosed** (CPU spin, leaked disk space, OOM) |
+| `day15.md` | jq on real account data · **scoped IAM write policy** (region deny by positive service list, IAM by resource name, 2 bugs caught pre-attach) · first AWS write (S3 state bucket) · `--json` on all three toolkit scripts + README + committed samples |
 
 ---
 
