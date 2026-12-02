@@ -10,7 +10,9 @@ Hands-on work rebuilding production-grade AWS DevOps skills after a career break
 
 ### `scripts/aws-cli/` — working operations tools
 
-Three read-only tools, all with error handling and meaningful exit codes.
+Three read-only tools, all with error handling, meaningful exit codes, and a **`--json` mode** so they can drive a pipeline instead of a human.
+
+Full usage, exit-code tables and samples: [`scripts/aws-cli/README.md`](scripts/aws-cli/README.md)
 
 **`health-check.sh`** — confirms identity and region, then inventories the account.
 
@@ -28,7 +30,7 @@ Three read-only tools, all with error handling and meaningful exit codes.
   [ OK ] vpc vpc-xxxxxxxx  cidr=172.31.0.0/16  default=True
 
 === STORAGE (S3) ===
-  [ OK ] no buckets (0)
+  [ OK ] bucket: portfolio-tfstate-<account>
 ```
 
 Exit codes: `0` all clear · `1` warnings · `2` bad config · `3` auth failure.
@@ -65,7 +67,14 @@ python scripts/aws-cli/log_summary.py testdata/app.log
 
 Two implementations of one design — used to prove the concepts transfer across languages.
 
-All scripts are read-only by design and were tested against their failure paths, not just the happy path.
+All scripts are read-only by design and were tested against their failure paths, not just the happy path. Each supports `--json` for machine consumption:
+
+```bash
+./scripts/aws-cli/log-summary.sh --json testdata/app.log
+# {"file":"testdata/app.log","total":7,"error":2,"warn":1,"info":4}
+```
+
+Committed sample output is in [`lab-log/samples/`](lab-log/samples) — so the results are visible without running anything.
 
 ### `lab-log/` — the evidence
 
@@ -108,7 +117,12 @@ One file per session: the commands actually run and the output actually returned
 | **Cloud concepts** | Six advantages, CapEx vs OpEx, IaaS/PaaS/SaaS responsibility split, 6 Well-Architected pillars, 6 CAF perspectives, regions vs AZs vs edge locations |
 | **AWS cost & governance** | Pricing models (On-Demand/RI/Savings Plans/Spot), Free Tier arithmetic, TCO, Organizations + SCP ceiling, Budgets vs Cost Explorer vs CUR, support plan tiers |
 | **AWS security practice** | Shared responsibility by service type, root/MFA/password-policy hygiene, SSE-S3 vs KMS vs SSE-C, envelope encryption, CloudTrail vs Config vs GuardDuty vs Inspector vs Macie, Shield vs WAF, Secrets Manager vs Parameter Store |
-| **Safety practice** | Read-only tooling, identity confirmed before every operation, no secrets committed |
+| **Linux troubleshooting** | Load average vs core count, and why `vmstat` `r` beats it (`b` = blocked on I/O); OOM killer and exit-137 forensics; **`df -h` vs `df -i`** inode exhaustion; `iostat` `%util`/`await` and the gp2 3-IOPS-per-GB trap; fd limits; `strace` and `EINPROGRESS` → `SO_ERROR`; **three faults diagnosed blind** (CPU saturation, leaked disk space, OOM) |
+| **Service reachability** | `curl -v` four failure stages (DNS → TCP → TLS → HTTP); refused vs timed-out as a firewall-vs-dead-service discriminator; per-stage timing with `curl -w`; `nc -zv` and `dig @8.8.8.8` isolation |
+| **VPC design & routing** | Proved public-or-private is decided by the route table alone, and that unassociated subnets inherit the VPC's **main** route table; NAT Gateway vs VPC endpoints with cost arithmetic; Route 53 alias vs CNAME at the apex; Session Manager over bastion; designed a 3-tier VPC on paper |
+| **jq / JSON processing** | `select`, `group_by`/`map`, `@tsv`/`@csv`, string interpolation and `--arg` on real `describe-*` output; `-r` semantics and the `InvalidSubnetID` failure it prevents; `-e` for CI gating |
+| **IAM policy authoring** | Wrote and validated a scoped write policy: region deny via a **positive service list** (avoids breaking `sts`/`iam` global endpoints), IAM scoped by resource ARN to `portfolio-*`, explicit deny guardrails on credential and account operations; distinguished implicit from explicit deny |
+| **Safety practice** | Read-only tooling for day-to-day operations; account writes only through a scoped, region-locked policy; identity confirmed before every operation; no secrets or account IDs committed |
 
 ---
 
@@ -116,7 +130,7 @@ One file per session: the commands actually run and the output actually returned
 
 Deliberate choices, because these are the habits that matter in operations:
 
-- **Read-only by default.** The AWS tools only call `describe`/`list`/`get`. Nothing here mutates an account.
+- **Read-only by default; writes only by explicit scope.** The AWS tools here only call `describe`/`list`/`get`. Account changes go through a **separately scoped write policy** — region-locked to `ap-south-1`, IAM limited to resources named `portfolio-*`, with an explicit deny on account-level and credential operations — and only from Terraform. Read-only tooling and scoped write access are different decisions, made deliberately.
 - **Identity before action.** Every script proves which account it's talking to before touching anything. Working in the wrong account is how people destroy things.
 - **Exit codes are the product.** Pretty output is for humans; the exit code is what automation reads. Distinct codes for distinct failure types.
 - **Evidence over assertion.** Every lab-log entry contains real output. If it's claimed here, it ran.
@@ -131,6 +145,9 @@ Currently in the foundations phase. Next milestones, in order:
 - [x] Linux fundamentals + administration (SSH, users, services), networking, Git
 - [x] AWS CLI read-only operations + first scripts
 - [x] Python tooling + YAML
+- [x] Linux troubleshooting methodology — load, memory, disk, inodes, I/O, reachability
+- [x] AWS Cloud Practitioner domains 1–4 (study only — no certificate taken)
+- [x] Scoped IAM write policy + Terraform state backend
 - [ ] Terraform + Docker
 - [ ] ECS Fargate deployment
 - [ ] GitHub Actions CI/CD with OIDC
@@ -145,4 +162,6 @@ Currently in the foundations phase. Next milestones, in order:
 - `scripts/` — public. Working tools.
 - `docs/` — private (gitignored). Personal study notes; not published.
 
-No credentials, keys, tokens, or account-sensitive data are committed. AWS access uses a named CLI profile with read-only IAM permissions.
+No credentials, keys, tokens, or account-sensitive data are committed. Account IDs are redacted to `<account>` in all committed output.
+
+AWS access uses a named CLI profile with two layers of permission: read-only policies for the inventory and scripting tools, plus a scoped write policy (region-locked to `ap-south-1`, IAM limited to `portfolio-*`, explicit denies on credential and account operations) used only for Terraform. The write policy is kept in `docs/`, which is gitignored — only its design is described publicly.
