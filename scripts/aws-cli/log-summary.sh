@@ -3,7 +3,9 @@
 # log-summary.sh — count log lines by severity
 #
 # Usage:
-#   ./log-summary.sh <path-to-logfile>
+#   ./log-summary.sh <path-to-logfile> [--json]
+#
+#   --json   emit one JSON object instead of the text summary
 #
 # Exit codes:
 #   0  summary produced, no errors in log
@@ -13,19 +15,27 @@
 
 set -uo pipefail
 
+JSON=0
+POSITIONAL=()
+
 # ---------- 1. validate arguments ----------
-# TODO: check that exactly ONE argument was given.
-#       hint: $# is the argument count; use -ne 1
-#       if not: print a usage line to stderr (>&2) and exit 2
-#
-# 
-if [ $# -ne 1 ]; then
-echo "Argument not equal to one" >&2
-exit 2
+# Separate flags from the positional logfile path, so --json can appear
+# before or after it: log-summary.sh --json app.log == log-summary.sh app.log --json
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --json)    JSON=1; shift ;;
+    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    -*)        echo "Unknown option: $1" >&2; exit 2 ;;
+    *)         POSITIONAL+=("$1"); shift ;;
+  esac
+done
+
+if [ ${#POSITIONAL[@]} -ne 1 ]; then
+  echo "usage: $(basename "$0") <path-to-logfile> [--json]" >&2
+  exit 2
 fi
 
-
-LOGFILE="$1"
+LOGFILE="${POSITIONAL[0]}"
 
 # ---------- 2. validate the file ----------
 # TODO: check that $LOGFILE exists and is a readable regular file.
@@ -50,20 +60,16 @@ INFOS=$(grep -c "INFO" "$LOGFILE")
 
 
 # ---------- 4. print the summary ----------
-# TODO: print something like:
-#
-#   === LOG SUMMARY: /tmp/logtest/app.log ===
-#     total  : 7
-#     ERROR  : 2
-#     WARN   : 1
-#     INFO   : 4
-#
-# YOUR CODE HERE
-echo "=== LOG SUMMARY: $LOGFILE ==="
-echo "  total  : $TOTAL"
-echo "  ERROR  : $ERRORS"
-echo "  WARN   : $WARNS"
-echo "  INFO   : $INFOS"
+if [ "$JSON" -eq 1 ]; then
+  printf '{"file":"%s","total":%d,"error":%d,"warn":%d,"info":%d}\n' \
+    "$LOGFILE" "$TOTAL" "$ERRORS" "$WARNS" "$INFOS"
+else
+  echo "=== LOG SUMMARY: $LOGFILE ==="
+  echo "  total  : $TOTAL"
+  echo "  ERROR  : $ERRORS"
+  echo "  WARN   : $WARNS"
+  echo "  INFO   : $INFOS"
+fi
 
 
 # ---------- 5. exit with the right code ----------

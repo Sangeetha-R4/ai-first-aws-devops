@@ -1,0 +1,24 @@
+
+=== PRECONFIGURED SETTINGS ===
+  profile : portfolio
+  region  : ap-south-1
+
+=== IDENTITY ===
+  [ OK ] arn     : arn:aws:iam::<ACCOUNT_ID>:user/Athena
+  [ OK ] account : <ACCOUNT_ID>
+  [ OK ] region  : ap-south-1
+
+=== NETWORKING (VPCs) ===
+  [ OK ] vpc vpc-0409bd0af26230be4  cidr=172.31.0.0/16  default=True
+
+=== STORAGE (S3) ===
+  [ OK ] bucket: portfolio-tfstate-<ACCOUNT_ID>
+
+=== COMPUTE (EC2 instances) ===
+  [ OK ] no running instances (0)
+
+=== IAM (users) ===
+  [ OK ] user: Athena
+
+=== SUMMARY ===
+  All checks passed. No warnings.

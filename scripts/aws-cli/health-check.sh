@@ -6,7 +6,10 @@
 #          selected resources. Safe by design: every call is a describe/list/get.
 #
 # Usage:
-#   ./health-check.sh [--profile portfolio] [--region ap-south-1]
+#   ./health-check.sh [--profile portfolio] [--region ap-south-1] [--json]
+#
+#   --json   emit one JSON object instead of the human-readable report
+#            (useful in CI: check .status or .warnings with jq)
 #
 # Exit codes:
 #   0  all checks ran, no problems
@@ -19,12 +22,14 @@ set -uo pipefail
 # ---------- configuration ----------
 PROFILE="${AWS_PROFILE:-portfolio}"
 REGION="${AWS_REGION:-ap-south-1}"
+JSON=0
 
-# allow --profile / --region overrides
+# allow --profile / --region / --json overrides
 while [ $# -gt 0 ]; do
   case "$1" in
     --profile) PROFILE="$2"; shift 2 ;;
     --region)  REGION="$2";  shift 2 ;;
+    --json)    JSON=1; shift ;;
     -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
@@ -37,6 +42,14 @@ info() { printf '%s\n' "$*"; }
 ok()   { printf '  [ OK ] %s\n' "$*"; }
 warn() { printf '  [WARN] %s\n' "$*"; WARNINGS=$((WARNINGS + 1)); }
 hdr()  { printf '\n=== %s ===\n' "$*"; }
+
+# in --json mode, silence the human-readable output but keep counting warnings
+if [ "$JSON" -eq 1 ]; then
+  info() { :; }
+  ok()   { :; }
+  warn() { WARNINGS=$((WARNINGS + 1)); }
+  hdr()  { :; }
+fi
 
 # aws wrapper: always passes profile + region, returns output as text
 awsq() { aws "$@" --profile "$PROFILE" --region "$REGION" --output text 2>&1; }
@@ -84,8 +97,8 @@ if BUCKETS="$(awsq s3 ls)"; then
   if [ -z "$BUCKETS" ]; then
     ok "no buckets (0)"
   else
-    printf '%s\n' "$BUCKETS" | while read -r line; do
-      [ -n "$line" ] && ok "bucket: $line"
+    printf '%s\n' "$BUCKETS" | while read -r _ _ bname; do
+      [ -n "$bname" ] && ok "bucket: $bname"
     done
   fi
 else
@@ -114,6 +127,14 @@ else
 fi
 
 # ---------- 4. summary ----------
+if [ "$JSON" -eq 1 ]; then
+  STATUS="ok"
+  [ "$WARNINGS" -gt 0 ] && STATUS="warn"
+  printf '{"profile":"%s","region":"%s","account":"%s","arn":"%s","warnings":%d,"status":"%s"}\n' \
+    "$PROFILE" "$REGION" "$ACCOUNT" "$ARN" "$WARNINGS" "$STATUS"
+  [ "$WARNINGS" -eq 0 ] && exit 0 || exit 1
+fi
+
 hdr "SUMMARY"
 if [ "$WARNINGS" -eq 0 ]; then
   info "  All checks passed. No warnings."

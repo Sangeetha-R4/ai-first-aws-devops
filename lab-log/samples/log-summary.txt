@@ -1,0 +1,5 @@
+=== LOG SUMMARY: testdata/app.log ===
+  total  : 7
+  ERROR  : 2
+  WARN   : 1
+  INFO   : 4

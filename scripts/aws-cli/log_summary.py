@@ -5,7 +5,9 @@ log_summary.py - count log lines by severity
 Python port of log-summary.sh. Same job, same exit codes.
 
 Usage:
-    python log_summary.py <path-to-logfile>
+    python log_summary.py <path-to-logfile> [--json]
+
+    --json   emit one JSON object instead of the text summary
 
 Exit codes:
     0  summary produced, no errors in log
@@ -13,25 +15,29 @@ Exit codes:
     2  bad input (no argument, too many arguments, file missing/unreadable)
 """
 
-import sys
+import argparse
+import json
 import os
+import sys
 
 
 def main():
-    # ---------- 1. validate arguments ----------
-    # TODO: check that exactly ONE argument was given.
-    #       Python: len(sys.argv) is 1 when no args, 2 when one arg.
-    #       If wrong: print a usage line to stderr, then sys.exit(2)
-    #
-    #   hint:  print("usage: ...", file=sys.stderr)
-    #
-    # YOUR CODE HERE
-    if len(sys.argv) != 2 :
-     print("usage: python log_summary.py <logfile>", file = sys.stderr)
-     sys.exit(2)
+    # ---------- 1. parse arguments ----------
+    # argparse handles: missing arg, too many args, --help, and exits 2 on error,
+    # which is exactly the documented contract. No manual sys.argv counting needed.
+    parser = argparse.ArgumentParser(
+        description="count log lines by severity",
+        epilog="exit codes: 0 no errors in log, 1 errors found, 2 bad input",
+    )
+    parser.add_argument("logfile", help="path to the log file")
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="emit one JSON object instead of the text summary",
+    )
+    args = parser.parse_args()
 
-
-    logfile = sys.argv[1]
+    logfile = args.logfile
 
     # ---------- 2. validate the file ----------
     # TODO: check the file exists AND is readable.
@@ -72,20 +78,20 @@ def main():
 
 
     # ---------- 5. print the summary ----------
-    # TODO: print this shape (note the column alignment):
-    #
-    #   === LOG SUMMARY: testdata/app.log ===
-    #     total  : 7
-    #     ERROR  : 2
-    #     WARN   : 1
-    #     INFO   : 4
-    #
-    # YOUR CODE HERE
-    print(f"=== LOG SUMMARY: {logfile} ===")
-    print(f"  total  : {total}")
-    print(f"  ERROR  : {errors}")
-    print(f"  WARN   : {warns}")
-    print(f"  INFO   : {infos}")
+    if args.json:
+        print(json.dumps({
+            "file": logfile,
+            "total": total,
+            "error": errors,
+            "warn": warns,
+            "info": infos,
+        }))
+    else:
+        print(f"=== LOG SUMMARY: {logfile} ===")
+        print(f"  total  : {total}")
+        print(f"  ERROR  : {errors}")
+        print(f"  WARN   : {warns}")
+        print(f"  INFO   : {infos}")
     
 
 
