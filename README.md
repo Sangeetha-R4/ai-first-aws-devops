@@ -76,6 +76,23 @@ All scripts are read-only by design and were tested against their failure paths,
 
 Committed sample output is in [`lab-log/samples/`](lab-log/samples) — so the results are visible without running anything.
 
+### `terraform/` — infrastructure as code
+
+| Path | What it is |
+|---|---|
+| `terraform/minimal/` | First Terraform configuration. Builds a VPC (`10.0.0.0/16`), one public subnet (`10.0.1.0/24`), an internet gateway, a route table, a default route to the IGW, and the route-table association — **6 resources**, in dependency order. |
+
+**What it demonstrates**
+
+- **References are the dependency graph** — Terraform orders work from what resources *depend on*, not from the order they're written. IGW, route table and subnet all reference only the VPC, so they're created **in parallel**; the route and association wait.
+- **Reading a plan before applying it** — `+` create, `~` update in place, `-` destroy, **`-/+` destroy-and-recreate (the dangerous one)**, and `(known after apply)`.
+- **State is the source of truth and is never committed** — 13 KB with resources, **401 bytes after destroy**. `.gitignore` covers `*.tfstate`, `*.tfstate.*` and `.terraform/`.
+- **`.terraform.lock.hcl` IS committed** — it pins the provider version and checksums so every machine resolves the same provider (AWS `6.74.0`).
+- **Applying proves nothing; verifying does** — every resource was confirmed from the AWS CLI (`State: available`, `0.0.0.0/0 → igw-* active`, `Main=False`), then destroyed and re-verified at zero on three separate counts.
+- **The four resources AWS creates with every VPC** — default security group (closed), default NACL (open), main route table, DHCP options. You don't ask for them; `destroy` shows them going.
+
+**Cost: zero.** Applied, verified, destroyed the same session. Nothing is left running.
+
 ### `lab-log/` — the evidence
 
 One file per session: the commands actually run and the output actually returned. No paraphrasing — real terminal output.
@@ -150,7 +167,9 @@ Currently in the foundations phase. Next milestones, in order:
 - [x] Linux troubleshooting methodology — load, memory, disk, inodes, I/O, reachability
 - [x] AWS Cloud Practitioner domains 1–4 (study only — no certificate taken)
 - [x] Scoped IAM write policy + Terraform state backend
-- [ ] Terraform + Docker
+- [x] Terraform fundamentals — 6 resources applied, verified from the CLI, destroyed and confirmed at zero
+- [ ] Terraform the real VPC (brownfield, no overlap with the live default VPC)
+- [ ] Docker
 - [ ] ECS Fargate deployment
 - [ ] GitHub Actions CI/CD with OIDC
 - [ ] Observability + runbooks
