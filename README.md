@@ -97,6 +97,7 @@ One file per session: the commands actually run and the output actually returned
 | `day13.md` | VPC deep — route tables decide public/private, main route table inheritance, NAT vs endpoints, Route 53, Session Manager, 3-tier design |
 | `day14.md` | Linux troubleshooting — load vs cores (`r` vs `b`), OOM + exit 137, **`df -h` vs `df -i`**, gp2 vs gp3 I/O, `curl -v` four failure stages, `strace`; **3 blind scenarios diagnosed** (CPU spin, leaked disk space, OOM) |
 | `day15.md` | jq on real account data · **scoped IAM write policy** (region deny by positive service list, IAM by resource name, 2 bugs caught pre-attach) · first AWS write (S3 state bucket) · `--json` on all three toolkit scripts + README + committed samples |
+| `day16.md` | **Terraform fundamentals** — references as the dependency graph, reading plan symbols, state anatomy and why it's never committed, **first `apply` (6 resources) and `destroy`, both verified from the CLI**; the four resources AWS creates with every VPC |
 
 ---
 
@@ -122,6 +123,7 @@ One file per session: the commands actually run and the output actually returned
 | **VPC design & routing** | Proved public-or-private is decided by the route table alone, and that unassociated subnets inherit the VPC's **main** route table; NAT Gateway vs VPC endpoints with cost arithmetic; Route 53 alias vs CNAME at the apex; Session Manager over bastion; designed a 3-tier VPC on paper |
 | **jq / JSON processing** | `select`, `group_by`/`map`, `@tsv`/`@csv`, string interpolation and `--arg` on real `describe-*` output; `-r` semantics and the `InvalidSubnetID` failure it prevents; `-e` for CI gating |
 | **IAM policy authoring** | Wrote and validated a scoped write policy: region deny via a **positive service list** (avoids breaking `sts`/`iam` global endpoints), IAM scoped by resource ARN to `portfolio-*`, explicit deny guardrails on credential and account operations; distinguished implicit from explicit deny |
+| **Terraform (foundations)** | HCL blocks, provider pinning with `~>`, **references as a dependency graph** (parallel creation, reverse-order destroy), `init`/`fmt`/`validate`/`plan`/`apply`/`destroy`, plan symbols incl. `-/+` replace, **state anatomy and why it's never committed**, the four default resources AWS creates per VPC |
 | **Safety practice** | Read-only tooling for day-to-day operations; account writes only through a scoped, region-locked policy; identity confirmed before every operation; no secrets or account IDs committed |
 
 ---
