@@ -81,6 +81,7 @@ Committed sample output is in [`lab-log/samples/`](lab-log/samples) — so the r
 | Path | What it is |
 |---|---|
 | `terraform/minimal/` | First Terraform configuration. Builds a VPC (`10.0.0.0/16`), one public subnet (`10.0.1.0/24`), an internet gateway, a route table, a default route to the IGW, and the route-table association — **6 resources**, in dependency order. |
+| `terraform/vpc/` | **S9 — a two-tier VPC built from a brownfield ticket.** `10.0.0.0/16` deliberately clear of the live default VPC; **4 subnets across 2 AZs derived with `cidrsubnet`**; public tier routed to an IGW, **private tier with no default route**; **security groups referencing each other instead of CIDRs**; every resource tagged for cost allocation. **20 resources**, applied, verified from the CLI, destroyed, teardown proved. |
 
 **What it demonstrates**
 
@@ -115,6 +116,7 @@ One file per session: the commands actually run and the output actually returned
 | `day14.md` | Linux troubleshooting — load vs cores (`r` vs `b`), OOM + exit 137, **`df -h` vs `df -i`**, gp2 vs gp3 I/O, `curl -v` four failure stages, `strace`; **3 blind scenarios diagnosed** (CPU spin, leaked disk space, OOM) |
 | `day15.md` | jq on real account data · **scoped IAM write policy** (region deny by positive service list, IAM by resource name, 2 bugs caught pre-attach) · first AWS write (S3 state bucket) · `--json` on all three toolkit scripts + README + committed samples |
 | `day16.md` | **Terraform fundamentals** — references as the dependency graph, reading plan symbols, state anatomy and why it's never committed, **first `apply` (6 resources) and `destroy`, both verified from the CLI**; the four resources AWS creates with every VPC |
+| `day17.md` | **S9 brownfield ticket — an isolated VPC from a written requirement, not a lesson.** `10.0.0.0/16` chosen against a live `172.31.0.0/16`; **4 subnets derived with `cidrsubnet` (2 tiers × 2 AZs)**; public tier with an IGW route, **private tier with no default route at all**; **security groups referencing each other — task SG returns zero CIDRs and a single source group**. 20 resources applied, verified from the CLI, destroyed, and the teardown proved on four independent counts |
 
 ---
 
@@ -140,7 +142,7 @@ One file per session: the commands actually run and the output actually returned
 | **VPC design & routing** | Proved public-or-private is decided by the route table alone, and that unassociated subnets inherit the VPC's **main** route table; NAT Gateway vs VPC endpoints with cost arithmetic; Route 53 alias vs CNAME at the apex; Session Manager over bastion; designed a 3-tier VPC on paper |
 | **jq / JSON processing** | `select`, `group_by`/`map`, `@tsv`/`@csv`, string interpolation and `--arg` on real `describe-*` output; `-r` semantics and the `InvalidSubnetID` failure it prevents; `-e` for CI gating |
 | **IAM policy authoring** | Wrote and validated a scoped write policy: region deny via a **positive service list** (avoids breaking `sts`/`iam` global endpoints), IAM scoped by resource ARN to `portfolio-*`, explicit deny guardrails on credential and account operations; distinguished implicit from explicit deny |
-| **Terraform (foundations)** | HCL blocks, provider pinning with `~>`, **references as a dependency graph** (parallel creation, reverse-order destroy), `init`/`fmt`/`validate`/`plan`/`apply`/`destroy`, plan symbols incl. `-/+` replace, **state anatomy and why it's never committed**, the four default resources AWS creates per VPC |
+| **Terraform (foundations → VPC)** | HCL blocks, provider pinning with `~>`, **references as a dependency graph** (parallel creation, reverse-order destroy), `init`/`fmt`/`validate`/`plan`/`apply`/`destroy`, plan symbols incl. `-/+` replace, **state anatomy and why it's never committed**; **`cidrsubnet()`-derived subnetting across two AZs**, validation blocks that refuse overlapping CIDRs, `merge()`-based tagging on 20 resources, and **security groups wired by reference (`referenced_security_group_id`) rather than CIDR** |
 | **Safety practice** | Read-only tooling for day-to-day operations; account writes only through a scoped, region-locked policy; identity confirmed before every operation; no secrets or account IDs committed |
 
 ---
@@ -168,7 +170,8 @@ Currently in the foundations phase. Next milestones, in order:
 - [x] AWS Cloud Practitioner domains 1–4 (study only — no certificate taken)
 - [x] Scoped IAM write policy + Terraform state backend
 - [x] Terraform fundamentals — 6 resources applied, verified from the CLI, destroyed and confirmed at zero
-- [ ] Terraform the real VPC (brownfield, no overlap with the live default VPC)
+- [x] **A two-tier VPC from a brownfield ticket** — 20 resources, `cidrsubnet`-derived subnets across 2 AZs, private tier with no route out, security groups by reference, verified and torn down on a live account
+- [ ] Terraform modules + remote state with locking
 - [ ] Docker
 - [ ] ECS Fargate deployment
 - [ ] GitHub Actions CI/CD with OIDC
