@@ -16,8 +16,9 @@ variable "region" {
   }
 }
 
-variable "profile" {
-  description = "Named AWS CLI profile. Credentials come from ~/.aws/credentials, never from this file."
-  type        = string
-  default     = "portfolio"
-}
+# There is deliberately NO `profile` variable.
+#
+# It was used exactly once — in the provider block — and had no validation to
+# attach. A variable used once is indirection without benefit; the literal is
+# clearer. `region` stays a variable because the SSM ARN needs the same
+# string, and two copies of a value that must agree will eventually disagree.

@@ -17,22 +17,15 @@ terraform {
     }
   }
 
-  # --- BLOCK 3: remote state ---
+  # --- the remote state backend ---
   #
-  # The bucket existed from S7. The lock table was created in terraform/bootstrap/
-  # (see that directory for the chicken-and-egg explanation) and is ACTIVE with
-  # hash key "LockID".
+  # The bucket (S7) and the lock table (terraform/bootstrap/) both predate this
+  # block — see that directory for why a backend cannot be bootstrapped by the
+  # stack whose state it holds.
   #
-  # ⚠️ The table currently lives OUTSIDE Terraform's management. `portfolio-write`
-  # allows dynamodb:TagResource but not dynamodb:ListTagsOfResource, and the
-  # provider reads tags back on every refresh — so any `aws_dynamodb_table`
-  # resource fails here, after a successful create. The policy also carries an
-  # explicit deny on iam:CreatePolicyVersion against itself, so it cannot be
-  # fixed from this identity. ROOT MUST ADD dynamodb:ListTagsOfResource to
-  # portfolio-write; then `terraform import` the table into bootstrap/.
-  #
-  # None of that blocks the BACKEND: locking only needs GetItem/PutItem/DeleteItem,
-  # which are allowed.
+  # The lock table is now fully managed by Terraform (policy v3 granted
+  # dynamodb:ListTagsOfResource, and the table was re-adopted with
+  # `terraform import`).
   backend "s3" {
     bucket         = "portfolio-tfstate-977099009814"
     key            = "vpc/terraform.tfstate"
@@ -45,9 +38,14 @@ terraform {
 
 provider "aws" {
   region  = var.region
-  profile = var.profile
+  profile = "portfolio"
   # No credentials here. The profile NAME points at ~/.aws/credentials, which
   # is why no key material ever enters this repository.
+  #
+  # `profile` is a literal on purpose: it is used exactly once in this
+  # codebase and has no validation to attach. A variable used once is
+  # indirection without benefit. `region` IS a variable, because the SSM ARN
+  # below needs the same string — one source of truth, or the two drift.
   #
   # This provider is INHERITED by every module call below. That is why the
   # module has no provider block of its own.
