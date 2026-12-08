@@ -67,18 +67,15 @@ resource "aws_dynamodb_table" "state_lock" {
     type = "S"
   }
 
-  # TAGS REMOVED 2026-12-08 — and the reason is worth keeping.
-  #
-  # `portfolio-write` allows dynamodb:TagResource but NOT
-  # dynamodb:ListTagsOfResource. The provider writes tags, then reads them
-  # back to populate tags_all — and the read is denied, so apply fails AFTER
-  # the table is created and marks it tainted.
-  #
-  # The policy cannot be edited by this identity: it carries an explicit deny
-  # on iam:CreatePolicyVersion against itself, so it cannot escalate its own
-  # permissions. Adding the missing action needs the root console.
-  #
-  # A lock table costs pennies, so the tags are not worth blocking a session
-  # over. Restore them once the policy has dynamodb:ListTagsOfResource.
+  # Tags restored 2026-12-08: root added dynamodb:ListTagsOfResource to
+  # portfolio-write (policy v3). Before that, the provider wrote tags then
+  # failed reading them back, leaving the table tainted after a successful
+  # create — which is why this resource was released with `terraform state rm`
+  # and re-adopted with `terraform import` below.
+  tags = {
+    Project = "portfolio"
+    Managed = "terraform"
+    Purpose = "state-locking"
+  }
 }
 
