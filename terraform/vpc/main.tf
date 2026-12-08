@@ -38,6 +38,7 @@ terraform {
     key            = "vpc/terraform.tfstate"
     region         = "ap-south-1"
     dynamodb_table = "portfolio-tfstate-lock"
+    profile        = "portfolio"
     encrypt        = true
   }
 }
