@@ -1,0 +1,20 @@
+# Python build artefacts — never needed in the image
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# local virtualenvs must never ship
+.venv/
+venv/
+
+# secrets that must never enter an image layer
+.env
+*.pem
+*.key
+
+# docs and editor noise
+README.md
+*.md
+.vscode/
+.idea/

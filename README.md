@@ -76,6 +76,17 @@ All scripts are read-only by design and were tested against their failure paths,
 
 Committed sample output is in [`lab-log/samples/`](lab-log/samples) — so the results are visible without running anything.
 
+### `app/` — the service
+
+| File | What it is |
+|---|---|
+| `main.py` | Flask service. `GET /` returns a JSON identity; `GET /healthz` returns `200 ok`. Listens on **`0.0.0.0:8080`** (`0.0.0.0`, not `127.0.0.1`, or the published port reaches nothing) and takes `PORT` from the environment. |
+| `Dockerfile` | **Two stages.** `python:3.12-slim` builder installs dependencies with `--prefix=/install`; the runtime stage copies only those packages, then the code. Runs as **`uid=10001(appuser)`**, carries a **`HEALTHCHECK`** written in `python -c` (slim has no curl), and copies `main.py` explicitly rather than `COPY . .` so unrelated files can't bust the dependency cache. |
+| `requirements.txt` | `flask==3.1.*` — pinned, so two builds a month apart don't silently differ. |
+| `.dockerignore` | Excludes `__pycache__`, venvs, `.env`, `*.pem`, `*.key`. **A secret copied into a layer cannot be removed by deleting it later** — this file is a security control, not just a size one. |
+
+**1.14 GB → 124 MB. `uid=0(root)` → `uid=10001(appuser)`.** Both measured, in [`lab-log/day19.md`](lab-log/day19.md).
+
 ### `terraform/` — infrastructure as code
 
 | Path | What it is |
@@ -121,6 +132,7 @@ One file per session: the commands actually run and the output actually returned
 | `day16.md` | **Terraform fundamentals** — references as the dependency graph, reading plan symbols, state anatomy and why it's never committed, **first `apply` (6 resources) and `destroy`, both verified from the CLI**; the four resources AWS creates with every VPC |
 | `day17.md` | **S9 brownfield ticket — an isolated VPC from a written requirement, not a lesson.** `10.0.0.0/16` chosen against a live `172.31.0.0/16`; **4 subnets derived with `cidrsubnet` (2 tiers × 2 AZs)**; public tier with an IGW route, **private tier with no default route at all**; **security groups referencing each other — task SG returns zero CIDRs and a single source group**. 20 resources applied, verified from the CLI, destroyed, and the teardown proved on four independent counts |
 | `day18.md` | **S10 — modules, remote state, import, secrets.** Extracted the VPC into a reusable module and called it twice (**40 resources, two environments**); built the **bootstrap layer** for the DynamoDB lock table and moved state to S3; adopted the state bucket with **`terraform import`** and reconciled the drift it exposed; proved a secret never enters state. **Three real findings:** a policy gap (`TagResource` allowed, `ListTagsOfResource` denied → apply fails *after* creating), a **self-protection clause** denying `iam:CreatePolicyVersion` against the policy itself, and the backend **not inheriting the provider's profile** |
+| `day19.md` | **S11 — Docker.** A Flask service (**8080, `/healthz`, logs to streams**) containerised twice: a deliberately naive Dockerfile at **1.14 GB running as root**, then a two-stage `-slim` build at **124 MB running as `uid=10001`** with a working `HEALTHCHECK`. **The layer-cache cost measured:** 4.5s cached vs 25.9s after a one-line code change, because `COPY . .` sat above `pip install`. Plus proved tags are mutable pointers and `latest` means nothing |
 
 ---
 
@@ -147,6 +159,7 @@ One file per session: the commands actually run and the output actually returned
 | **jq / JSON processing** | `select`, `group_by`/`map`, `@tsv`/`@csv`, string interpolation and `--arg` on real `describe-*` output; `-r` semantics and the `InvalidSubnetID` failure it prevents; `-e` for CI gating |
 | **IAM policy authoring** | Wrote and validated a scoped write policy: region deny via a **positive service list** (avoids breaking `sts`/`iam` global endpoints), IAM scoped by resource ARN to `portfolio-*`, explicit deny guardrails on credential and account operations; distinguished implicit from explicit deny |
 | **Terraform (VPC → modules → remote state)** | HCL, provider pinning, **references as a dependency graph**, plan symbols incl. `-/+`; `cidrsubnet()`-derived subnetting across two AZs; **module extraction with a deliberate interface** (required-with-no-default vs defaulted vs provider settings excluded), one module called twice for two environments; **S3 backend + DynamoDB locking**, including the bootstrap circular dependency and the `LockID` requirement; **`terraform import`** with drift reconciliation and `prevent_destroy`; **secrets kept out of state entirely** by passing an ARN rather than a value |
+| **Docker** | **Two-stage build cutting 1.14 GB → 124 MB**; **layer ordering by change frequency, with the cost measured** (4.5s cached vs 25.9s on a one-line change); **non-root `USER` with a fixed UID**, proven with `id`; `HEALTHCHECK` written in `python -c` because `slim` ships no curl; `.dockerignore` as a **security** control (a file in a layer cannot be removed by deleting it later); `0.0.0.0` vs `127.0.0.1` binding and why `-p` silently fails; **tags are mutable pointers and `latest` means nothing** |
 | **Safety practice** | Read-only tooling for day-to-day operations; account writes only through a scoped, region-locked policy; identity confirmed before every operation; no secrets or account IDs committed |
 
 ---
@@ -176,7 +189,7 @@ Currently in the foundations phase. Next milestones, in order:
 - [x] Terraform fundamentals — 6 resources applied, verified from the CLI, destroyed and confirmed at zero
 - [x] **A two-tier VPC from a brownfield ticket** — 20 resources, `cidrsubnet`-derived subnets across 2 AZs, private tier with no route out, security groups by reference, verified and torn down on a live account
 - [x] **Terraform modules + remote state with locking** — one module called twice (40 resources, two environments), S3 backend with DynamoDB locking, a bootstrapped lock table, `terraform import` to adopt the state bucket, and secrets proven absent from state
-- [ ] Docker
+- [x] Docker — multi-stage builds, non-root user, `HEALTHCHECK`, layer ordering; **1.14 GB → 124 MB** with the cache cost measured
 - [ ] ECS Fargate deployment
 - [ ] GitHub Actions CI/CD with OIDC
 - [ ] Observability + runbooks
