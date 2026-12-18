@@ -13,7 +13,6 @@
 #   vpc_cidr     required  — must differ per environment, no default
 #   name_prefix  required  — must differ per environment, no default
 #   az_count     default 2
-#   app_port     default 8080
 # =============================================================
 
 data "aws_availability_zones" "available" {
@@ -178,96 +177,19 @@ resource "aws_route_table_association" "private" {
   route_table_id = aws_route_table.private.id
 }
 
-
 # =============================================================
-# TODO 7 — two security groups
+# Security groups are NOT created here.
 # -------------------------------------------------------------
-# Two empty containers only: aws_security_group.alb and aws_security_group.task.
-# Put the rules in separate resources (TODO 8) — inline ingress/egress
-# blocks are deprecated in provider v6.
-# =============================================================
-
-resource "aws_security_group" "alb" {
-  name   = "${var.name_prefix}-alb"
-  vpc_id = aws_vpc.payments.id
-
-  tags = merge(local.common_tags, {
-    Name = "${var.name_prefix}-alb"
-    Tier = "public"
-  })
-}
-
-resource "aws_security_group" "task" {
-  name   = "${var.name_prefix}-task"
-  vpc_id = aws_vpc.payments.id
-
-  tags = merge(local.common_tags, {
-    Name = "${var.name_prefix}-task"
-    Tier = "private"
-  })
-}
-
-# =============================================================
-# TODO 8 — five rules, all by SG reference
-# -------------------------------------------------------------
-# Note: these are aws_vpc_security_group_ingress_rule and
-# aws_vpc_security_group_egress_rule — NOT inline blocks.
+# The ALB group, the task group, and the five rules that connect
+# them live in S13, alongside the ALB and the service they are
+# attached to.
 #
-#   alb inbound   443 from 0.0.0.0/0
-#   alb inbound    80 from 0.0.0.0/0
-#   alb outbound   var.app_port  -> referenced_security_group_id = the TASK sg
-#   task inbound   var.app_port  -> referenced_security_group_id = the ALB sg
-#   task outbound  all (ip_protocol "-1")
+# They were built here first, in S9, and removed on review:
+# a security group attached to nothing enforces nothing, and a
+# network module should not carry its consumer's vocabulary
+# (`alb`, `task`, `app_port`).
 #
-# The argument that carries the reference is `referenced_security_group_id`.
-# `cidr_ipv4` is a DIFFERENT argument — do not use it for these.
+# Consequence: this module has no app_port variable. The port the
+# ALB reaches the tasks on is a property of the deployment, not
+# of the network.
 # =============================================================
-
-resource "aws_vpc_security_group_ingress_rule" "alb_https" {
-  security_group_id = aws_security_group.alb.id
-  ip_protocol       = "tcp"
-  from_port         = 443
-  to_port           = 443
-  cidr_ipv4         = "0.0.0.0/0"
-  tags = merge(local.common_tags, {
-    Name = "${var.name_prefix}-alb-https"
-  })
-}
-resource "aws_vpc_security_group_ingress_rule" "alb_http" {
-  security_group_id = aws_security_group.alb.id
-  ip_protocol       = "tcp"
-  from_port         = 80
-  to_port           = 80
-  cidr_ipv4         = "0.0.0.0/0"
-  tags = merge(local.common_tags, {
-    Name = "${var.name_prefix}-alb-http"
-  })
-}
-resource "aws_vpc_security_group_egress_rule" "alb_to_task" {
-  security_group_id            = aws_security_group.alb.id
-  ip_protocol                  = "tcp"
-  from_port                    = var.app_port
-  to_port                      = var.app_port
-  referenced_security_group_id = aws_security_group.task.id
-  tags = merge(local.common_tags, {
-    Name = "${var.name_prefix}-alb-to-task"
-  })
-}
-resource "aws_vpc_security_group_ingress_rule" "task_from_alb" {
-  security_group_id            = aws_security_group.task.id
-  ip_protocol                  = "tcp"
-  from_port                    = var.app_port
-  to_port                      = var.app_port
-  referenced_security_group_id = aws_security_group.alb.id
-  tags = merge(local.common_tags, {
-    Name = "${var.name_prefix}-task-from-alb"
-  })
-}
-resource "aws_vpc_security_group_egress_rule" "task_all" {
-  security_group_id = aws_security_group.task.id
-  ip_protocol       = "-1"
-  cidr_ipv4         = "0.0.0.0/0"
-  tags = merge(local.common_tags, {
-    Name = "${var.name_prefix}-task-egress"
-  })
-}

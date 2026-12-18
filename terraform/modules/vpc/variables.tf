@@ -51,9 +51,3 @@ variable "az_count" {
     error_message = "Use 2 AZs (minimum for availability) or 3. ap-south-1 has exactly 3."
   }
 }
-
-variable "app_port" {
-  description = "Port the container listens on. The only port the ALB may reach on the tasks."
-  type        = number
-  default     = 8080
-}

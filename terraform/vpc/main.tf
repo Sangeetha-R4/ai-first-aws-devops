@@ -59,7 +59,7 @@ provider "aws" {
 #   name_prefix  must be unique per environment
 # `environment` is also required — it drives the Env tag.
 #
-# az_count and app_port are omitted deliberately: the module supplies safe
+# az_count is omitted deliberately: the module supplies safe
 # defaults, and repeating them here would be noise.
 # =============================================================
 module "vpc_dev" {

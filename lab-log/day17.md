@@ -4,6 +4,8 @@
 **Session:** S9 (brownfield ticket) — plan session 9 of 37
 **Account:** `977099009814` · **Region:** `ap-south-1` · **Provider:** AWS `~> 6.0` (locked `6.74.0`)
 
+> **Amended 2026-12-18 — superseded in part.** The two security groups and their five rules (7 of the 20 resources below) were **moved to S13**, where they are attached to the ALB and the service at creation. Reason: a security group attached to nothing enforces nothing. Full entry in `day21.md`. **The numbers below are what was applied on the day and are left as recorded** — this log is not rewritten, only annotated.
+
 ---
 
 ## The ticket
@@ -94,6 +96,18 @@ The task group's only inbound rule names the **ALB security group**, not a CIDR.
   "sourceSG": [ "sg-0d5189194b6a89c7f" ]
 }
 ```
+
+### Why these groups exist before anything is attached to them
+
+Neither group is attached to anything in this session — there is no ALB and no ECS service yet; both arrive in S13. They are built here because the ticket makes **the reference between them** a security-review requirement, and a reference needs one parent that owns both ends.
+
+| | |
+|---|---|
+| this session delivers | the **tenancy policy** — who may reach the public tier, who may reach the private tier |
+| S13 delivers | the **tenants** — the ALB and the service that get attached |
+| why not defer the groups to S13 | the pairing is network topology, not workload detail — and S13 is already the longest session on the plan |
+
+The cost of the split is that a reader sees a group named `task` with no tasks anywhere. The rule that keeps it honest: **a group with 443 and 80 open to `0.0.0.0/0` is harmless while attached to nothing, and becomes a finding the moment it is attached to something in a public subnet.** Nothing may be attached to `sg-alb` except the ALB.
 
 **Why this matters:** a CIDR rule naming `10.0.2.0/24` would permit *every* host in the private tier, and would break silently if the subnet were re-addressed. The reference permits exactly one group and survives any re-addressing.
 
