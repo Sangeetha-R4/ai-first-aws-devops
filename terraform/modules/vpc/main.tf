@@ -57,7 +57,7 @@ resource "aws_vpc" "payments" {
   enable_dns_hostnames = true
 
   # merge() spreads the shared map and adds Name on top. One literal here,
-  # no repeated Project/Env/Managed keys on 20 resources.
+  # no repeated Project/Env/Managed keys on 13 resources.
   tags = merge(local.common_tags, {
     Name = "${var.name_prefix}-vpc"
   })

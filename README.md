@@ -93,7 +93,7 @@ Committed sample output is in [`lab-log/samples/`](lab-log/samples) — so the r
 |---|---|
 | `terraform/minimal/` | First Terraform configuration. Builds a VPC (`10.0.0.0/16`), one public subnet (`10.0.1.0/24`), an internet gateway, a route table, a default route to the IGW, and the route-table association — **6 resources**, in dependency order. |
 | `terraform/vpc/` | **S9 + S10 — the root.** Two environments (`dev` `10.6.0.0/16`, `prod` `10.8.0.0/16`) built by calling the same module twice. Provider config and module calls only — no resources of its own. **State lives in S3 with DynamoDB locking.** |
-| `terraform/modules/vpc/` | **The reusable module** — 20 resources, five inputs, twelve outputs. No `provider` block and no `terraform` block, because a child module inherits the caller's provider. `vpc_cidr`, `name_prefix` and `environment` are **required with no default**; `az_count` and `app_port` have safe defaults. |
+| `terraform/modules/vpc/` | **The reusable module** — 13 resources, four inputs, four outputs. No `provider` block and no `terraform` block, because a child module inherits the caller's provider. `vpc_cidr`, `name_prefix` and `environment` are **required with no default**; `az_count` and `app_port` have safe defaults. |
 | `terraform/bootstrap/` | The one layer that **cannot** be managed by the stack whose state it holds: creates the DynamoDB lock table, with its own local state. Demonstrates the circular dependency behind every remote backend. |
 | `terraform/state-bucket/` | The S3 state bucket, adopted with **`terraform import`** rather than recreated — and carrying **`prevent_destroy`**, because one mistaken destroy would wipe every stack's state at once. |
 
