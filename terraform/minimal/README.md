@@ -59,7 +59,7 @@ aws ec2 describe-vpcs --profile portfolio --region ap-south-1 \
 
 | File | Contents |
 |---|---|
-| `main.tf` | provider + all five resources |
+| `main.tf` | provider + data source + all **six** resources |
 | `variables.tf` | region, profile, CIDR, name prefix |
 | `outputs.tf` | VPC ID, subnet ID, AZ used |
 
