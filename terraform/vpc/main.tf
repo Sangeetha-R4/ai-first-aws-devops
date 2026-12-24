@@ -7,6 +7,14 @@ terraform {
       version = "~> 6.0"
     }
   }
+  backend "s3" {
+    bucket         = "portfolio-tfstate-977099009814"
+    key            = "rebuild/terraform.tfstate"
+    region         = "ap-south-1"
+    encrypt        = true
+    dynamodb_table = "portfolio-tfstate-lock"
+    profile        = "portfolio"
+  }
 }
 provider "aws" {
    region  = "ap-south-1"
