@@ -25,11 +25,14 @@ provider "aws" {
    }
 }
 module "vpc" {
-  source      = "../modules/vpc"
-  vpc_cidr    = "10.0.0.0/16"
-  az_count    = 3
-  name_prefix = "payments-v2"
+  source   = "../modules/vpc"
+  for_each = {
+    dev  = { vpc_cidr = "10.0.0.0/16", az_count = 3, name_prefix = "payments-v2" }
+    prod = { vpc_cidr = "10.8.0.0/16", az_count = 3, name_prefix = "payments-v2-prod" }
   }
 
-
-
+  vpc_cidr    = each.value.vpc_cidr
+  az_count    = each.value.az_count
+  name_prefix = each.value.name_prefix
+  environment = each.key
+}

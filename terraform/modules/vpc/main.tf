@@ -1,9 +1,7 @@
 resource "aws_vpc" "payments-v2" {
   cidr_block = var.vpc_cidr
 
-  tags = {
-    Name = "vpc-${var.name_prefix}"
-  }
+  tags = merge({Name = "vpc-${var.name_prefix}"}, {Environment = var.environment})
 }
 data "aws_availability_zones" "available" {
   state = "available"
@@ -14,9 +12,7 @@ resource "aws_subnet" "payments-v2-public" {
   availability_zone = data.aws_availability_zones.available.names[count.index]
   cidr_block = cidrsubnet(var.vpc_cidr, 8, count.index)
 
-  tags  = {
-   Name : "${var.name_prefix}-public-subnet${count.index}"
-  }
+  tags  = merge({Name : "${var.name_prefix}-public-subnet${count.index}"}, {Environment = var.environment})
 }
 resource "aws_subnet" "payments-v2-private" {
   vpc_id = aws_vpc.payments-v2.id
@@ -24,30 +20,22 @@ resource "aws_subnet" "payments-v2-private" {
   availability_zone = data.aws_availability_zones.available.names[count.index]
   cidr_block = cidrsubnet(var.vpc_cidr, 8, count.index + var.az_count)
 
-  tags  = {
-   Name : "${var.name_prefix}-private-subnet${count.index}"
+  tags  = merge({Name : "${var.name_prefix}-private-subnet${count.index}"}, {Environment = var.environment})
   }
-}
 resource "aws_internet_gateway" "payments-v2-igw" {
   vpc_id = aws_vpc.payments-v2.id
 
-  tags = {
-    Name = "${var.name_prefix}-igw"
-  }
+  tags = merge({Name = "${var.name_prefix}-igw"}, {Environment = var.environment})
 }
 resource "aws_route_table" "payments-v2-public-rt" {
   vpc_id = aws_vpc.payments-v2.id
 
-  tags = {
-    Name = "${var.name_prefix}-public-rt"
-  }
+  tags = merge({Name = "${var.name_prefix}-public-rt"}, {Environment = var.environment})
 }
 resource "aws_route_table" "payments-v2-private-rt" {
   vpc_id = aws_vpc.payments-v2.id
 
-  tags = {
-    Name = "${var.name_prefix}-private-rt"
-  }
+  tags = merge({Name = "${var.name_prefix}-private-rt"}, {Environment = var.environment})
 }
 resource "aws_route" "payments-v2-public-route" {
   route_table_id = aws_route_table.payments-v2-public-rt.id

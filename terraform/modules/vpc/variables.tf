@@ -15,3 +15,7 @@ variable "name_prefix" {
     type = string
     description = "The name that is used in the project"
 }
+variable "environment" {
+  type = string
+  description = "Enivornment name applied to every resources environment tag "
+}
