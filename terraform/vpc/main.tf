@@ -28,7 +28,7 @@ module "vpc" {
   source   = "../modules/vpc"
   for_each = {
     dev  = { vpc_cidr = "10.0.0.0/16", az_count = 3, name_prefix = "payments-v2" }
-    prod = { vpc_cidr = "10.8.0.0/16", az_count = 3, name_prefix = "payments-v2-prod" }
+    # prod = { vpc_cidr = "10.8.0.0/16", az_count = 3, name_prefix = "payments-v2-prod" }
   }
 
   vpc_cidr    = each.value.vpc_cidr
