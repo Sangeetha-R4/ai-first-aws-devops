@@ -162,6 +162,8 @@ authorized_keys 666 (world-writable)   →  Permission denied (publickey,passwor
 
 **The repo had branches but no pull requests.** **This change is the first one that went through review.**
 
+> **This PR: [#1](https://github.com/Sangeetha-R4/ai-first-aws-devops/pull/1)** — base `rebuild/terraform`, one file, **+201 / −0**, reviewed before merge.
+
 ```
 1  branch      git switch -c ssh-access-evidence
 2  change      the runbook, written from captured output
